@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Minecraft Crafting Suche</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=Inter:wght@400;500;600&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#1a1a2e;
+  --bg2:#16213e;
+  --bg3:#0f3460;
+  --accent:#e94560;
+  --accent2:#f5a623;
+  --green:#4ecca3;
+  --text:#eaeaea;
+  --text2:#a0a0b0;
+  --card:#1e2a45;
+  --card2:#253354;
+  --border:#2e4070;
+  --craft:#172035;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;padding:0;}
+
+/* PIXEL PATTERN BG */
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image:radial-gradient(circle at 20% 50%,rgba(233,69,96,0.05) 0%,transparent 50%),
+  radial-gradient(circle at 80% 20%,rgba(78,204,163,0.05) 0%,transparent 50%);
+  pointer-events:none;z-index:0;}
+
+.container{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:2rem 1rem;}
+
+/* HEADER */
+header{text-align:center;margin-bottom:2rem;}
+header h1{font-family:'Press Start 2P',monospace;font-size:clamp(14px,3vw,22px);color:var(--accent2);
+  text-shadow:3px 3px 0 rgba(233,69,96,0.5);line-height:1.6;margin-bottom:0.5rem;}
+header p{font-size:13px;color:var(--text2);font-family:'VT323',monospace;font-size:18px;letter-spacing:1px;}
+
+/* SEARCH */
+.search-wrap{position:relative;margin-bottom:1.5rem;}
+.search-wrap input{
+  width:100%;padding:14px 18px 14px 50px;
+  background:var(--card);border:2px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:16px;font-family:'Inter',sans-serif;
+  transition:border-color 0.2s,box-shadow 0.2s;outline:none;
+}
+.search-wrap input::placeholder{color:var(--text2);}
+.search-wrap input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(78,204,163,0.15);}
+.search-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none;}
+
+/* TAGS */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem;}
+.tag{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card);
+  color:var(--text2);font-size:12px;cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif;}
+.tag:hover{background:var(--card2);color:var(--text);border-color:var(--green);transform:translateY(-1px);}
+
+/* CATEGORY FILTERS */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1.5rem;}
+.filter-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--card);
+  color:var(--text2);font-size:12px;cursor:pointer;transition:all 0.15s;}
+.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.filter-btn:hover:not(.active){border-color:var(--accent2);color:var(--accent2);}
+
+/* RESULTS COUNT */
+.result-count{font-size:12px;color:var(--text2);margin-bottom:1rem;font-family:'VT323',monospace;font-size:16px;}
+
+/* RESULT CARD */
+.result-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:1.25rem;margin-bottom:12px;transition:border-color 0.2s,transform 0.15s;}
+.result-card:hover{border-color:var(--border);transform:translateY(-1px);}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.card-title{font-size:17px;font-weight:600;color:var(--text);}
+.badge{font-size:11px;padding:3px 9px;border-radius:4px;font-weight:500;margin-left:auto;}
+.badge-craft{background:rgba(78,204,163,0.15);color:var(--green);border:1px solid rgba(78,204,163,0.3);}
+.badge-drop{background:rgba(245,166,35,0.15);color:var(--accent2);border:1px solid rgba(245,166,35,0.3);}
+.badge-smelt{background:rgba(233,69,96,0.15);color:var(--accent);border:1px solid rgba(233,69,96,0.3);}
+.badge-brew{background:rgba(150,100,255,0.15);color:#b07fff;border:1px solid rgba(150,100,255,0.3);}
+
+/* CRAFT GRID */
+.craft-section{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0;}
+.craft-grid{display:grid;grid-template-columns:repeat(3,40px);gap:3px;}
+.craft-grid-2{display:grid;grid-template-columns:repeat(2,40px);gap:3px;}
+.craft-cell{width:40px;height:40px;border:1px solid #2a3a5a;background:var(--craft);
+  border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;position:relative;cursor:default;}
+.craft-cell:not(:empty):hover .cell-tip{display:block;}
+.cell-tip{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  background:#0a0f1e;border:1px solid var(--border);border-radius:4px;padding:3px 8px;
+  font-size:11px;white-space:nowrap;color:var(--text2);z-index:20;pointer-events:none;}
+.arrow{color:var(--text2);font-size:22px;}
+.result-cell{width:48px;height:48px;border:1px solid var(--green);background:var(--craft);
+  border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:26px;
+  box-shadow:0 0 8px rgba(78,204,163,0.2);}
+.craft-label{font-size:12px;color:var(--text2);margin-top:4px;text-align:center;}
+
+/* MATERIALS LIST */
+.mat-list{font-size:13px;color:var(--text2);margin-top:8px;line-height:1.9;}
+.mat-list li{list-style:none;padding-left:0;}
+.mat-list li::before{content:"▸ ";color:var(--accent2);}
+.mat-list strong{color:var(--text);}
+
+/* TIP */
+.tip{margin-top:8px;font-size:12px;color:#7a8aaa;border-left:2px solid var(--accent2);
+  padding-left:8px;font-style:italic;}
+
+/* SOURCE */
+.source{font-size:13px;color:var(--text2);margin:8px 0;}
+.source strong{color:var(--accent2);}
+
+/* VARIANTS */
+.variants{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.variant-pill{font-size:11px;padding:3px 9px;border-radius:12px;
+  background:var(--card2);border:1px solid var(--border);color:var(--text2);}
+
+/* NO RESULTS */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text2);}
+.empty .big{font-family:'Press Start 2P',monospace;font-size:32px;margin-bottom:1rem;
+  color:var(--border);}
+.empty p{font-size:14px;}
+
+/* WELCOME */
+.welcome{text-align:center;padding:2rem 1rem;color:var(--text2);}
+.welcome .grid-demo{display:inline-flex;gap:4px;margin-bottom:1rem;}
+.welcome .grid-demo .craft-cell{width:36px;height:36px;font-size:18px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:480px){
+  header h1{font-size:12px;}
+  .craft-cell{width:34px;height:34px;font-size:17px;}
+  .craft-grid{grid-template-columns:repeat(3,34px);}
+  .craft-grid-2{grid-template-columns:repeat(2,34px);}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⛏ MINECRAFT<br>CRAFTING SUCHE</h1>
+    <p>Gib ein Item ein und sieh wie man es macht!</p>
+  </header>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="q" placeholder="z.B. Schwert, Diamant, Wolle, Brot ..." oninput="doSearch()" autocomplete="off"/>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="tags" id="tags"></div>
+
+  <div class="result-count" id="count"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+const ITEMS = [
+  // ── WERKZEUGE ──────────────────────────────────────────────────────────────
+  {name:"Holzspitzhacke",emoji:"⛏️",cat:"Werkzeug",type:"craft",
+   grid:["🪵","🪵","🪵","","🟫","","","🟫",""],
+   mats:["3x Holzbretter","2x Stock"],tip:"Erstes Werkzeug das du bauen solltest"},
+  {name:"Steinspitzhacke",emoji:"⛏️",cat:"Werkzeug",type:"craft",
+   grid:["🪨","🪨","🪨","","🟫","","","🟫",""],
+   mats:["3x Kopfsteinpflaster","2x Stock"],tip:"Kann Eisen abbauen"},
+  {name:"Eisenspitzhacke",emoji:"⛏️",cat:"Werkzeug",type:"craft",
+   grid:["🔩","🔩","🔩","","🟫","","","🟫",""],
+   mats:["3x Eisenbarren","2x Stock"],tip:"Kann Gold und Diamant abbauen"},
+  {name:"Diamantspitzhacke",emoji:"⛏️",cat:"Werkzeug",type:"craft",
+   grid:["💎","💎","💎","","🟫","","","🟫",""],
+   mats:["3x Diamant","2x Stock"],tip:"Stärkste Spitzhacke!"},
+  {name:"Goldspitzhacke",emoji:"⛏️",cat:"Werkzeug",type:"craft",
+   grid:["🥇","🥇","🥇","","🟫","","","🟫",""],
+   mats:["3x Goldbarren","2x Stock"],tip:"Schnell aber zerbrechlich – kann kein Eisen abbauen!"},
+
+  {name:"Holzaxt",emoji:"🪓",cat:"Werkzeug",type:"craft",
+   grid:["🪵","🪵","","🪵","🟫","","","🟫",""],
+   mats:["3x Holzbretter","2x Stock"],tip:"Holz schneller abbauen"},
+  {name:"Steinaxt",emoji:"🪓",cat:"Werkzeug",type:"craft",
+   grid:["🪨","🪨","","🪨","🟫","","","🟫",""],
+   mats:["3x Kopfsteinpflaster","2x Stock"]},
+  {name:"Eisenaxt",emoji:"🪓",cat:"Werkzeug",type:"craft",
+   grid:["🔩","🔩","","🔩","🟫","","","🟫",""],
+   mats:["3x Eisenbarren","2x Stock"]},
+  {name:"Diamantaxt",emoji:"🪓",cat:"Werkzeug",type:"craft",
+   grid:["💎","💎","","💎","🟫","","","🟫",""],
+   mats:["3x Diamant","2x Stock"]},
+
+  {name:"Holzschaufel",emoji:"🪣",cat:"Werkzeug",type:"craft",
+   grid:["","🪵","","","🟫","","","🟫",""],
+   mats:["1x Holzbrett","2x Stock"],tip:"Zum Abbauen von Erde/Sand/Kies/Schnee"},
+  {name:"Steinschaufel",emoji:"🪣",cat:"Werkzeug",type:"craft",
+   grid:["","🪨","","","🟫","","","🟫",""],
+   mats:["1x Kopfsteinpflaster","2x Stock"]},
+  {name:"Eisenschaufel",emoji:"🪣",cat:"Werkzeug",type:"craft",
+   grid:["","🔩","","","🟫","","","🟫",""],
+   mats:["1x Eisenbarren","2x Stock"]},
+  {name:"Diamantschaufel",emoji:"🪣",cat:"Werkzeug",type:"craft",
+   grid:["","💎","","","🟫","","","🟫",""],
+   mats:["1x Diamant","2x Stock"]},
+
+  {name:"Holzhacke",emoji:"🌾",cat:"Werkzeug",type:"craft",
+   grid:["🪵","🪵","","","🟫","","","🟫",""],
+   mats:["2x Holzbrett","2x Stock"],tip:"Zum Ackern von Erde (Farming)"},
+  {name:"Steinhacke",emoji:"🌾",cat:"Werkzeug",type:"craft",
+   grid:["🪨","🪨","","","🟫","","","🟫",""],
+   mats:["2x Kopfsteinpflaster","2x Stock"]},
+  {name:"Eisenhacke",emoji:"🌾",cat:"Werkzeug",type:"craft",
+   grid:["🔩","🔩","","","🟫","","","🟫",""],
+   mats:["2x Eisenbarren","2x Stock"]},
+  {name:"Diamanthacke",emoji:"🌾",cat:"Werkzeug",type:"craft",
+   grid:["💎","💎","","","🟫","","","🟫",""],
+   mats:["2x Diamant","2x Stock"]},
+
+  {name:"Schere",emoji:"✂️",cat:"Werkzeug",type:"craft",
+   grid:["","","","","🔩","","🔩","",""],
+   mats:["2x Eisenbarren (diagonal)"],tip:"Wolle von Schafen scheren ohne zu töten!"},
+  {name:"Angeln",emoji:"🎣",cat:"Werkzeug",type:"craft",
+   grid:["","","🟫","","🟫","🧵","🟫","","🧵"],
+   mats:["3x Stock (diagonal)","2x Faden"],tip:"Fische, verzauberte Bücher und mehr fangen!"},
+  {name:"Feuerzeug",emoji:"🔥",cat:"Werkzeug",type:"craft",
+   grid:["🔩","","","","🪨","","","",""],
+   mats:["1x Eisenbarren (oben links)","1x Feuerstein (Mitte)"],tip:"Feuerstein kommt aus Kies"},
+  {name:"Kompass",emoji:"🧭",cat:"Werkzeug",type:"craft",
+   grid:["","🔩","","🔩","🔴","🔩","","🔩",""],
+   mats:["4x Eisenbarren","1x Redstone (Mitte)"],tip:"Zeigt immer zum Spawn"},
+  {name:"Uhr",emoji:"⏰",cat:"Werkzeug",type:"craft",
+   grid:["","🥇","","🥇","🔴","🥇","","🥇",""],
+   mats:["4x Goldbarren","1x Redstone (Mitte)"],tip:"Zeigt Tageszeit an"},
+
+  // ── WAFFEN ─────────────────────────────────────────────────────────────────
+  {name:"Holzschwert",emoji:"⚔️",cat:"Waffe",type:"craft",
+   grid:["","🪵","","","🪵","","","🟫",""],
+   mats:["2x Holzbrett","1x Stock"],tip:"Schwächstes Schwert"},
+  {name:"Steinschwert",emoji:"⚔️",cat:"Waffe",type:"craft",
+   grid:["","🪨","","","🪨","","","🟫",""],
+   mats:["2x Kopfsteinpflaster","1x Stock"]},
+  {name:"Eisenschwert",emoji:"⚔️",cat:"Waffe",type:"craft",
+   grid:["","🔩","","","🔩","","","🟫",""],
+   mats:["2x Eisenbarren","1x Stock"]},
+  {name:"Goldschwert",emoji:"⚔️",cat:"Waffe",type:"craft",
+   grid:["","🥇","","","🥇","","","🟫",""],
+   mats:["2x Goldbarren","1x Stock"],tip:"Schwach aber verzauberbar"},
+  {name:"Diamantschwert",emoji:"⚔️",cat:"Waffe",type:"craft",
+   grid:["","💎","","","💎","","","🟫",""],
+   mats:["2x Diamant","1x Stock"],tip:"Stärkstes Schwert!"},
+  {name:"Bogen",emoji:"🏹",cat:"Waffe",type:"craft",
+   grid:["","🟫","🧵","🟫","","🧵","","🟫","🧵"],
+   mats:["3x Stock","3x Faden"],tip:"Faden von Spinnen, Reichweite bis 50 Blöcke"},
+  {name:"Pfeil",emoji:"➡️",cat:"Waffe",type:"craft",
+   grid:["","🪨","","","🟫","","","🪶",""],
+   mats:["1x Feuerstein","1x Stock","1x Feder"],tip:"Gibt 4 Pfeile – Feder von Hühnern"},
+
+  // ── RÜSTUNG ────────────────────────────────────────────────────────────────
+  {name:"Lederhelm",emoji:"⛑️",cat:"Rüstung",type:"craft",
+   grid:["👜","👜","👜","👜","","👜","","",""],
+   mats:["5x Leder"],tip:"Schwächste Rüstung – trotzdem besser als nichts"},
+  {name:"Eisenhelm",emoji:"⛑️",cat:"Rüstung",type:"craft",
+   grid:["🔩","🔩","🔩","🔩","","🔩","","",""],
+   mats:["5x Eisenbarren"]},
+  {name:"Goldhelm",emoji:"⛑️",cat:"Rüstung",type:"craft",
+   grid:["🥇","🥇","🥇","🥇","","🥇","","",""],
+   mats:["5x Goldbarren"]},
+  {name:"Diamanthelm",emoji:"⛑️",cat:"Rüstung",type:"craft",
+   grid:["💎","💎","💎","💎","","💎","","",""],
+   mats:["5x Diamant"],tip:"Bester Schutz!"},
+  {name:"Lederbrustplatte",emoji:"🦺",cat:"Rüstung",type:"craft",
+   grid:["👜","","👜","👜","👜","👜","👜","👜","👜"],
+   mats:["8x Leder"]},
+  {name:"Eisenbrustplatte",emoji:"🦺",cat:"Rüstung",type:"craft",
+   grid:["🔩","","🔩","🔩","🔩","🔩","🔩","🔩","🔩"],
+   mats:["8x Eisenbarren"],tip:"Gibt den meisten Schutz!"},
+  {name:"Diamantbrustplatte",emoji:"🦺",cat:"Rüstung",type:"craft",
+   grid:["💎","","💎","💎","💎","💎","💎","💎","💎"],
+   mats:["8x Diamant"]},
+  {name:"Lederhose",emoji:"👖",cat:"Rüstung",type:"craft",
+   grid:["👜","👜","👜","👜","","👜","👜","","👜"],
+   mats:["7x Leder"]},
+  {name:"Eisenhose",emoji:"👖",cat:"Rüstung",type:"craft",
+   grid:["🔩","🔩","🔩","🔩","","🔩","🔩","","🔩"],
+   mats:["7x Eisenbarren"]},
+  {name:"Diamanthose",emoji:"👖",cat:"Rüstung",type:"craft",
+   grid:["💎","💎","💎","💎","","💎","💎","","💎"],
+   mats:["7x Diamant"]},
+  {name:"Lederstiefel",emoji:"👟",cat:"Rüstung",type:"craft",
+   grid:["","","","👜","","👜","👜","","👜"],
+   mats:["4x Leder"]},
+  {name:"Eisenstiefel",emoji:"👟",cat:"Rüstung",type:"craft",
+   grid:["","","","🔩","","🔩","🔩","","🔩"],
+   mats:["4x Eisenbarren"]},
+  {name:"Diamantstiefel",emoji:"👟",cat:"Rüstung",type:"craft",
+   grid:["","","","💎","","💎","💎","","💎"],
+   mats:["4x Diamant"]},
+
+  // ── BLÖCKE / BAUMATERIAL ───────────────────────────────────────────────────
+  {name:"Holzbretter",emoji:"🟫",cat:"Block",type:"craft",
+   grid2:["🪵","","",""],
+   mats:["1x Holzblock = 4x Holzbretter"],tip:"Basis für fast alles!"},
+  {name:"Stock",emoji:"🟫",cat:"Block",type:"craft",
+   grid:["","🟫","","","🟫","","","",""],
+   mats:["2x Holzbretter (übereinander) = 4 Stöcke"]},
+  {name:"Kopfsteinpflaster",emoji:"🪨",cat:"Block",type:"drop",
+   source:"Stein mit Spitzhacke abbauen (ohne Silk Touch)",
+   mats:["Steinblock abbauen"],tip:"Für Ofen, Rüstungsständer, Hebel etc."},
+  {name:"Glas",emoji:"🔲",cat:"Block",type:"smelt",
+   source:"Sand im Ofen schmelzen",
+   mats:["Sand sammeln","In Ofen mit Brennstoff"],tip:"Für Fenster und Glasscheiben"},
+  {name:"Glasscheibe",emoji:"🔲",cat:"Block",type:"craft",
+   grid:["🔲","🔲","🔲","🔲","🔲","🔲","","",""],
+   mats:["6x Glas"],tip:"6 Glas = 16 Glasscheiben"},
+  {name:"Leiter",emoji:"🪜",cat:"Block",type:"craft",
+   grid:["🟫","","🟫","🟫","🟫","🟫","🟫","","🟫"],
+   mats:["7x Stock"],tip:"An Wände platzieren zum Klettern"},
+  {name:"Zaunpfahl",emoji:"🌿",cat:"Block",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","🟫","🟫","","",""],
+   mats:["4x Holzbretter","2x Stock"],tip:"6 Bretter + 2 Stöcke = 3 Zäune"},
+  {name:"Zauntor",emoji:"🚧",cat:"Block",type:"craft",
+   grid:["","🟫","","🟫","🟫","🟫","","🟫",""],
+   mats:["4x Stock","2x Holzbrett"],tip:"Zum Durchgehen durch Zäune"},
+  {name:"Treppe",emoji:"📐",cat:"Block",type:"craft",
+   grid:["🪵","","","🪵","🪵","","🪵","🪵","🪵"],
+   mats:["6x Holzbretter (L-Form) = 4 Treppen"],tip:"Auch mit Stein, Kopfsteinpflaster etc."},
+  {name:"Halbblock",emoji:"▬",cat:"Block",type:"craft",
+   grid:["","","","🪵","🪵","🪵","","",""],
+   mats:["3x Holzbretter = 6 Halbblöcke"],tip:"Stein/Holz/Kopfstein möglich"},
+  {name:"Tür",emoji:"🚪",cat:"Block",type:"craft",
+   grid:["🪵","🪵","","🪵","🪵","","🪵","🪵",""],
+   mats:["6x Holzbretter = 3 Türen"],tip:"Eisentür braucht Hebel/Knopf"},
+  {name:"Eisentür",emoji:"🚪",cat:"Block",type:"craft",
+   grid:["🔩","🔩","","🔩","🔩","","🔩","🔩",""],
+   mats:["6x Eisenbarren"],tip:"Zombies können Eisentüren NICHT aufbrechen"},
+  {name:"Falltür",emoji:"🔲",cat:"Block",type:"craft",
+   grid:["","","","🪵","🪵","🪵","🪵","🪵","🪵"],
+   mats:["6x Holzbretter"],tip:"Als Bodenluke nutzbar"},
+  {name:"Truhe",emoji:"📦",cat:"Block",type:"craft",
+   grid:["🪵","🪵","🪵","🪵","","🪵","🪵","🪵","🪵"],
+   mats:["8x Holzbretter"],tip:"Zwei nebeneinander = doppelte Truhe!"},
+  {name:"Gefangene Truhe",emoji:"📦",cat:"Block",type:"craft",
+   grid:["🪨","🪨","🪨","🪨","📦","🪨","🪨","🪨","🪨"],
+   mats:["8x Kopfsteinpflaster","1x Truhe"],tip:"Kann nicht geöffnet werden solange ein Mob drauf sitzt"},
+  {name:"Werkbank",emoji:"🔨",cat:"Block",type:"craft",
+   grid2:["🟫","🟫","🟫","🟫"],
+   mats:["4x Holzbretter"],tip:"Erstes was du bauen musst!"},
+  {name:"Ofen",emoji:"🔥",cat:"Block",type:"craft",
+   grid:["🪨","🪨","🪨","🪨","","🪨","🪨","🪨","🪨"],
+   mats:["8x Kopfsteinpflaster"],tip:"Zum Schmelzen und Kochen"},
+  {name:"Fackel",emoji:"🔦",cat:"Block",type:"craft",
+   grid:["","🪨","","","🟫","","","",""],
+   mats:["1x Kohle","1x Stock"],tip:"Hält Monster fern – viele platzieren!"},
+  {name:"Seelenfackel",emoji:"🔵",cat:"Block",type:"craft",
+   grid:["","🪨","","","🟫","","","💙",""],
+   mats:["1x Kohle","1x Stock","1x Seelensand (unten)"],tip:"Blaues Licht, hält Piglins fern"},
+  {name:"Bett",emoji:"🛏️",cat:"Block",type:"craft",
+   grid:["🐑","🐑","🐑","🟫","🟫","🟫","","",""],
+   mats:["3x Wolle","3x Holzbretter"],tip:"Setzt Spawn und überspringt Nacht"},
+  {name:"Bücherregal",emoji:"📚",cat:"Block",type:"craft",
+   grid:["🟫","🟫","🟫","📖","📖","📖","🟫","🟫","🟫"],
+   mats:["6x Holzbretter","3x Buch"],tip:"Für Verzauberungen nötig"},
+  {name:"Verzauberungstisch",emoji:"✨",cat:"Block",type:"craft",
+   grid:["","📖","","💎","","💎","🪨","🪨","🪨"],
+   mats:["1x Buch","2x Diamant","4x Obsidian"],tip:"15 Bücherregale drum herum = max Level 30"},
+  {name:"Amboss",emoji:"⚒️",cat:"Block",type:"craft",
+   grid:["🔩","🔩","🔩","","🔩","","🔩","🔩","🔩"],
+   mats:["3x Eisenblock","4x Eisenbarren"],tip:"Items reparieren und umbenennen"},
+  {name:"Braustand",emoji:"🧪",cat:"Block",type:"craft",
+   grid:["","🪨","","🪨","🪨","🪨","","🪨",""],
+   mats:["1x Blaze-Stab (Mitte oben)","3x Kopfsteinpflaster unten"],tip:"Für Tränke – Blaze-Stab aus dem Nether"},
+  {name:"Schmelztiegel",emoji:"🪣",cat:"Block",type:"craft",
+   grid:["🔩","","🔩","🔩","","🔩","","🔩",""],
+   mats:["7x Eisenbarren"],tip:"Leder einfärben und Farbstoff entfernen"},
+  {name:"Signschild",emoji:"📝",cat:"Block",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","🟫","🟫","","🟫",""],
+   mats:["6x Holzbretter","1x Stock"],tip:"Text draufschreiben!"},
+  {name:"Druckplatte",emoji:"⬛",cat:"Block",type:"craft",
+   grid:["","","","🟫","🟫","","","",""],
+   mats:["2x Holzbretter (oder Stein)"],tip:"Aktiviert Redstone wenn man drüber geht"},
+  {name:"Hebel",emoji:"🎚️",cat:"Block",type:"craft",
+   grid:["","🟫","","","🪨","","","",""],
+   mats:["1x Stock","1x Kopfsteinpflaster"],tip:"An/Aus schalten für Redstone"},
+  {name:"Knopf",emoji:"🔘",cat:"Block",type:"craft",
+   grid:["","","","","🟫","","","",""],
+   mats:["1x Holzbrett oder Stein"],tip:"Kurzes Redstone-Signal"},
+  {name:"Eisenblock",emoji:"⬜",cat:"Block",type:"craft",
+   grid:["🔩","🔩","🔩","🔩","🔩","🔩","🔩","🔩","🔩"],
+   mats:["9x Eisenbarren"],tip:"Auch für Golem-Bau"},
+  {name:"Goldblock",emoji:"🟡",cat:"Block",type:"craft",
+   grid:["🥇","🥇","🥇","🥇","🥇","🥇","🥇","🥇","🥇"],
+   mats:["9x Goldbarren"]},
+  {name:"Diamantblock",emoji:"🔷",cat:"Block",type:"craft",
+   grid:["💎","💎","💎","💎","💎","💎","💎","💎","💎"],
+   mats:["9x Diamant"]},
+  {name:"Obsidian",emoji:"⬛",cat:"Block",type:"drop",
+   source:"Wasser auf Lava-Quelle fließen lassen",
+   mats:["Lava-Quelle finden","Wasser drüber schütten","Mit Diamantspitzhacke abbauen"],
+   tip:"Nur mit Diamantspitzhacke abbaubar! Für Nether-Portal"},
+  {name:"TNT",emoji:"💣",cat:"Block",type:"craft",
+   grid:["🪨","💥","🪨","💥","🪨","💥","🪨","💥","🪨"],
+   mats:["5x Schießpulver","4x Sand"],tip:"Schießpulver von Creepern"},
+  {name:"Dispenser",emoji:"📤",cat:"Block",type:"craft",
+   grid:["🪨","🪨","🪨","🪨","🏹","🪨","🪨","🔴","🪨"],
+   mats:["7x Kopfsteinpflaster","1x Bogen","1x Redstone"],tip:"Schießt Items/Pfeile automatisch"},
+  {name:"Werfer",emoji:"📤",cat:"Block",type:"craft",
+   grid:["🪨","🪨","🪨","🪨","","🪨","🪨","🔴","🪨"],
+   mats:["7x Kopfsteinpflaster","1x Redstone (Mitte unten)"],tip:"Wirft Items (nicht schießen)"},
+  {name:"Trichter",emoji:"⬇️",cat:"Block",type:"craft",
+   grid:["🔩","","🔩","🔩","📦","🔩","","🔩",""],
+   mats:["5x Eisenbarren","1x Truhe"],tip:"Saugt Items automatisch ein"},
+  {name:"Vergleicher",emoji:"🔴",cat:"Block",type:"craft",
+   grid:["","🪨","","🪨","🔴","🪨","🟫","🟫","🟫"],
+   mats:["3x Kopfsteinpflaster","3x Steinblock","1x Redstone-Lampe","2x Redstone-Fackel"]},
+  {name:"Repeater",emoji:"🔁",cat:"Block",type:"craft",
+   grid:["","","","🔴","🔴","🔴","🟫","🟫","🟫"],
+   mats:["3x Steinblock","2x Redstone-Fackel","1x Redstone"],tip:"Verzögert/verstärkt Redstone-Signal"},
+
+  // ── ESSEN ──────────────────────────────────────────────────────────────────
+  {name:"Brot",emoji:"🍞",cat:"Essen",type:"craft",
+   grid:["","","","🌾","🌾","🌾","","",""],
+   mats:["3x Weizen"],tip:"Weizen von Samen anpflanzen"},
+  {name:"Kuchen",emoji:"🎂",cat:"Essen",type:"craft",
+   grid:["🥛","🥛","🥛","🥚","🍬","🥚","🌾","🌾","🌾"],
+   mats:["3x Eimer Milch","2x Ei","1x Zucker","3x Weizen"],tip:"Platzieren und anklicken zum Essen"},
+  {name:"Keks",emoji:"🍪",cat:"Essen",type:"craft",
+   grid:["","","","🌾","🍫","🌾","","",""],
+   mats:["2x Weizen","1x Kakaobohne"],tip:"8 Kekse auf einmal!"},
+  {name:"Kürbiskuchen",emoji:"🥧",cat:"Essen",type:"craft",
+   grid:["","","","🎃","🍬","🥚","","",""],
+   mats:["1x Kürbis","1x Zucker","1x Ei"]},
+  {name:"Goldener Apfel",emoji:"🍎",cat:"Essen",type:"craft",
+   grid:["🥇","🥇","🥇","🥇","🍎","🥇","🥇","🥇","🥇"],
+   mats:["8x Goldbarren","1x Apfel"],tip:"Regeneration + Absorption – sehr wertvoll!"},
+  {name:"Gekochtes Fleisch",emoji:"🥩",cat:"Essen",type:"smelt",
+   source:"Rohes Fleisch im Ofen garen",
+   mats:["Rohes Fleisch (Schwein/Rind/Huhn)","In Ofen mit Brennstoff"],
+   tip:"Oder Tier mit Feuer töten = automatisch gegart!"},
+  {name:"Gebackene Kartoffel",emoji:"🥔",cat:"Essen",type:"smelt",
+   source:"Kartoffel im Ofen garen",
+   mats:["Kartoffel (von Dörfern oder Erde)","In Ofen"],tip:"Gute Sättigung"},
+  {name:"Trockenfleisch",emoji:"🥩",cat:"Essen",type:"smelt",
+   source:"Kaninchenfleisch oder Haifleisch im Ofen",
+   mats:["Rohes Kaninchen/Fisch","In Ofen"]},
+
+  // ── REDSTONE ───────────────────────────────────────────────────────────────
+  {name:"Redstone-Fackel",emoji:"🔴",cat:"Redstone",type:"craft",
+   grid:["","🔴","","","🟫","","","",""],
+   mats:["1x Redstone-Staub","1x Stock"],tip:"Gibt dauerhaftes Redstone-Signal"},
+  {name:"Redstone-Lampe",emoji:"💡",cat:"Redstone",type:"craft",
+   grid:["","🔴","","🔴","🌟","🔴","","🔴",""],
+   mats:["4x Redstone-Staub","1x Glowstone"],tip:"Leuchtet wenn Redstone-Signal"},
+  {name:"Piston",emoji:"➡️",cat:"Redstone",type:"craft",
+   grid:["🟫","🟫","🟫","🪨","🔩","🪨","🪨","🔴","🪨"],
+   mats:["3x Holzbrett","4x Kopfsteinpflaster","1x Eisenbarren","1x Redstone"],tip:"Schiebt Blöcke"},
+  {name:"Klebriger Piston",emoji:"🟢",cat:"Redstone",type:"craft",
+   grid:["","","","","🟢","","","➡️",""],
+   mats:["1x Schleimball","1x Piston"],tip:"Zieht Blöcke auch zurück"},
+  {name:"Schiene",emoji:"🛤️",cat:"Redstone",type:"craft",
+   grid:["🔩","","🔩","🔩","🟫","🔩","🔩","","🔩"],
+   mats:["6x Eisenbarren","1x Stock = 16 Schienen"]},
+  {name:"Antriebsschiene",emoji:"⚡",cat:"Redstone",type:"craft",
+   grid:["🥇","","🥇","🥇","🟫","🥇","🥇","🔴","🥇"],
+   mats:["6x Goldbarren","1x Stock","1x Redstone = 6 Stück"],tip:"Beschleunigt Loren"},
+  {name:"Lore",emoji:"🚃",cat:"Redstone",type:"craft",
+   grid:["","","","🔩","","🔩","🔩","🔩","🔩"],
+   mats:["5x Eisenbarren"],tip:"Fahrt auf Schienen"},
+
+  // ── FARMING ────────────────────────────────────────────────────────────────
+  {name:"Samen",emoji:"🌱",cat:"Farming",type:"drop",
+   source:"Gras abbauen oder Weizen abernten",
+   mats:["Grasblöcke mit Hand abbauen","Fallen manchmal raus"],tip:"Mit Hacke Erde umbrechen und Samen pflanzen"},
+  {name:"Weizen",emoji:"🌾",cat:"Farming",type:"drop",
+   source:"Weizenfeld abernten (voll gewachsen)",
+   mats:["Samen pflanzen","Wachsen lassen","Abernten wenn goldgelb"],tip:"Gibt auch neue Samen"},
+  {name:"Kürbis",emoji:"🎃",cat:"Farming",type:"drop",
+   source:"Kürbispflanze (braucht Erde neben sich)",
+   mats:["Kürbissamen pflanzen","Wachsen auf Erde/Gras neben"],tip:"Auch natürlich in der Welt"},
+  {name:"Melone",emoji:"🍈",cat:"Farming",type:"drop",
+   source:"Melonenpflanze",
+   mats:["Melonensamen pflanzen","Wächst auf Erde/Gras neben Ranke"]},
+  {name:"Zuckerrohr",emoji:"🌿",cat:"Farming",type:"drop",
+   source:"Wächst natürlich an Wasserrändern",
+   mats:["Neben Wasser pflanzen","Wächst bis 3 hoch"],tip:"Für Papier und Zucker"},
+  {name:"Papier",emoji:"📄",cat:"Farming",type:"craft",
+   grid:["","","","🌿","🌿","🌿","","",""],
+   mats:["3x Zuckerrohr = 3 Papier"]},
+  {name:"Buch",emoji:"📖",cat:"Farming",type:"craft",
+   grid:["","","","📄","📄","","📄","👜",""],
+   mats:["3x Papier","1x Leder"],tip:"Für Bücherregal und Verzauberungsbücher"},
+  {name:"Zucker",emoji:"🍬",cat:"Farming",type:"craft",
+   grid:["","","","","🌿","","","",""],
+   mats:["1x Zuckerrohr = 1 Zucker"]},
+  {name:"Knochenmehl",emoji:"💀",cat:"Farming",type:"craft",
+   grid:["","","","","🦴","","","",""],
+   mats:["1x Knochen = 3 Knochenmehl"],tip:"Beschleunigt Pflanzenwachstum"},
+
+  // ── NETHER ─────────────────────────────────────────────────────────────────
+  {name:"Nether-Portal",emoji:"🟣",cat:"Nether",type:"craft",
+   grid:[],custom:true,
+   desc:"4x Obsidian breit, 5x Obsidian hoch (Rahmen), mit Feuerzeug aktivieren",
+   mats:["10-14x Obsidian (Rahmen)","1x Feuerzeug zum Aktivieren"],
+   tip:"Minimum: 2x3 Öffnung (4x5 mit Rahmen)"},
+  {name:"Netherziegel",emoji:"🧱",cat:"Nether",type:"craft",
+   grid2:["🔥","🔥","🔥","🔥"],
+   mats:["4x Netherziegel-Block"],tip:"Aus dem Nether"},
+  {name:"Trank der Heilung",emoji:"🧪",cat:"Nether",type:"brew",
+   source:"Braustand: Wasserflaschen + Netherwarzenkraut + Glitzernde Melone",
+   mats:["3x Wasserflasche","Netherwarzenkraut","1x Glitzernde Melone (Goldbarren + Melonenscheibe)"],
+   tip:"Netherwarzenkraut zuerst brauen!"},
+  {name:"Trank der Stärke",emoji:"💪",cat:"Nether",type:"brew",
+   source:"Braustand: Wasserflasche + Netherwarzenkraut + Blaze-Pulver",
+   mats:["Wasserflasche","Netherwarzenkraut","Blaze-Pulver"],
+   tip:"Blaze-Pulver = Blaze-Stab halbieren"},
+  {name:"Trank der Schnelligkeit",emoji:"⚡",cat:"Nether",type:"brew",
+   source:"Braustand: Trank der Stärke + Zucker",
+   mats:["Trank der Stärke","Zucker"],tip:"Macht dich schneller"},
+
+  // ── DROPS / RESSOURCEN ────────────────────────────────────────────────────
+  {name:"Wolle",emoji:"🐑",cat:"Drop",type:"drop",
+   source:"Schafe töten oder scheren",
+   mats:["Schaf finden (Grasfelder)","Töten = 1x Wolle","Scheren = 1-3x Wolle (Schaf lebt!)"],
+   tip:"Scheren mit Schere ist viel besser!"},
+  {name:"Feder",emoji:"🪶",cat:"Drop",type:"drop",
+   source:"Hühner töten",
+   mats:["Huhn töten = 0-2 Federn"],tip:"Für Pfeile benötigt"},
+  {name:"Leder",emoji:"👜",cat:"Drop",type:"drop",
+   source:"Kühe oder Pferde töten",
+   mats:["Kuh/Pferd töten = 0-2 Leder"],tip:"Für Rüstung und Bücher"},
+  {name:"Knochen",emoji:"🦴",cat:"Drop",type:"drop",
+   source:"Skelette töten (nachts oder in Höhlen)",
+   mats:["Skelett töten = 0-2 Knochen"],tip:"Zu Knochenmehl verarbeiten"},
+  {name:"Faden",emoji:"🧵",cat:"Drop",type:"drop",
+   source:"Spinnen töten",
+   mats:["Spinne töten = 0-2 Faden"],tip:"Für Bogen und Angeln"},
+  {name:"Schießpulver",emoji:"💥",cat:"Drop",type:"drop",
+   source:"Creeper töten (OHNE Explosion)",
+   mats:["Creeper töten bevor er explodiert = 0-2 Schießpulver"],
+   tip:"Mit Bogen töten ist sicherer!"},
+  {name:"Enderperle",emoji:"🟢",cat:"Drop",type:"drop",
+   source:"Endermen töten",
+   mats:["Enderman töten = 0-1 Enderperle"],tip:"Zum Teleportieren werfen!"},
+  {name:"Schleimball",emoji:"🟢",cat:"Drop",type:"drop",
+   source:"Slimes töten (in Sümpfen oder tiefen Höhlen)",
+   mats:["Slime töten – kleine Slimes droppen Bälle"],tip:"Für klebrige Pistons"},
+  {name:"Blaze-Stab",emoji:"🔥",cat:"Drop",type:"drop",
+   source:"Blazes im Nether töten",
+   mats:["Nether betreten","Festung finden","Blaze töten = 0-1 Stab"],
+   tip:"Für Braustand und Blaze-Pulver"},
+  {name:"Ghast-Träne",emoji:"😢",cat:"Drop",type:"drop",
+   source:"Ghasts im Nether töten",
+   mats:["Ghast töten = 0-1 Ghast-Träne"],tip:"Für Tränke der Regeneration"},
+  {name:"Magmacreme",emoji:"🔴",cat:"Drop",type:"drop",
+   source:"Magmawürfel im Nether töten",
+   mats:["Magmawürfel töten = Magmacreme"],tip:"Für Feuerresistenz-Trank"},
+  {name:"Kohle",emoji:"⬛",cat:"Drop",type:"drop",
+   source:"Kohleerz abbauen",
+   mats:["Kohleerz mit Holzspitzhacke abbauen","Schwarze Punkte im Stein"],tip:"Häufigstes Erz!"},
+  {name:"Eisenerz",emoji:"🪨",cat:"Drop",type:"drop",
+   source:"In Stein finden und abbauen",
+   mats:["Steinspitzhacke oder besser","Grau-orangene Punkte"],tip:"Im Ofen schmelzen = Eisenbarren"},
+  {name:"Golderz",emoji:"🟡",cat:"Drop",type:"drop",
+   source:"Tief abbauen (Layer 0-31)",
+   mats:["Eisenspitzhacke oder besser","Gelbe Punkte"],tip:"Im Ofen schmelzen = Goldbarren"},
+  {name:"Diamanterz",emoji:"💎",cat:"Drop",type:"drop",
+   source:"Sehr tief abbauen (Layer 1-15)",
+   mats:["Eisenspitzhacke oder Diamantspitzhacke","Blaue Punkte im Stein","Am besten Layer 11-12"],
+   tip:"Branch-Mining: langer Tunnel mit Abzweigungen alle 2 Blöcke"},
+  {name:"Eisenbarren",emoji:"🔩",cat:"Drop",type:"smelt",
+   source:"Eisenerz im Ofen schmelzen",
+   mats:["Eisenerz","Ofen","Kohle/Holz als Brennstoff"],tip:"Wichtigstes Metal!"},
+  {name:"Goldbarren",emoji:"🥇",cat:"Drop",type:"smelt",
+   source:"Golderz im Ofen schmelzen",
+   mats:["Golderz","Ofen","Brennstoff"]},
+  {name:"Apfel",emoji:"🍎",cat:"Drop",type:"drop",
+   source:"Eichenblätter abbauen (sehr selten)",
+   mats:["Eichenblätter abbauen = 0.5% Chance"],tip:"Für goldenen Apfel"},
+  {name:"Holz",emoji:"🪵",cat:"Drop",type:"drop",
+   source:"Baumstämme abbauen",
+   mats:["Beliebige Bäume abbauen","Mit Hand oder Axt"],tip:"Erstes Material – immer zuerst sammeln!"},
+
+  // ── EIMER & FLASCHEN ──────────────────────────────────────────────────────
+  {name:"Eimer",emoji:"🪣",cat:"Werkzeug",type:"craft",
+   grid:["🔩","","🔩","","🔩","","","",""],
+   mats:["3x Eisenbarren (V-Form)"],tip:"Wasser/Lava aufnehmen oder Milch von Kühen holen"},
+  {name:"Wassereimer",emoji:"💧",cat:"Werkzeug",type:"craft",
+   grid:[],custom:true,
+   desc:"Leeren Eimer auf eine Wasserquelle rechtsklicken/tippen",
+   mats:["1x Eimer","Wasserquelle finden"],tip:"Wichtig für Farming – Wasser bis 4 Blöcke bewässert Erde"},
+  {name:"Lavaeimer",emoji:"🌋",cat:"Werkzeug",type:"craft",
+   grid:[],custom:true,
+   desc:"Leeren Eimer auf eine Lavaquelle rechtsklicken/tippen",
+   mats:["1x Eimer","Lavaquelle finden (Höhlen, Nether)"],tip:"Bester Brennstoff im Ofen – brennt sehr lange!"},
+  {name:"Milcheimer",emoji:"🥛",cat:"Werkzeug",type:"craft",
+   grid:[],custom:true,
+   desc:"Leeren Eimer auf eine Kuh rechtsklicken/tippen",
+   mats:["1x Eimer","Kuh finden"],tip:"Entfernt alle Trank-Effekte von dir!"},
+  {name:"Glasflasche",emoji:"🧴",cat:"Werkzeug",type:"craft",
+   grid:["🔲","","🔲","","🔲","","","",""],
+   mats:["3x Glas (V-Form)"],tip:"Für Tränke – mit Wasser füllen = Wasserflasche"},
+  {name:"Wasserflasche",emoji:"💧",cat:"Werkzeug",type:"craft",
+   grid:[],custom:true,
+   desc:"Glasflasche auf Wasserquelle rechtsklicken",
+   mats:["1x Glasflasche","Wasserquelle"],tip:"Basis für alle Tränke"},
+
+  // ── ALLE TRÄNKE ───────────────────────────────────────────────────────────
+  {name:"Trank der Heilung",emoji:"🧪",cat:"Trank",type:"brew",
+   source:"Braustand: Netherwarzenkraut → Glitzernde Melone",
+   mats:["3x Wasserflasche","Netherwarzenkraut (Basis)","1x Glitzernde Melone"],
+   tip:"Glitzernde Melone = 8x Goldnuggets + 1x Melonenscheibe"},
+  {name:"Trank der Stärke",emoji:"💪",cat:"Trank",type:"brew",
+   source:"Braustand: Netherwarzenkraut → Blaze-Pulver",
+   mats:["3x Wasserflasche","Netherwarzenkraut","Blaze-Pulver"],
+   tip:"Blaze-Pulver = 1x Blaze-Stab halbieren (2 Pulver)"},
+  {name:"Trank der Schnelligkeit",emoji:"⚡",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Zucker",
+   mats:["Awkward-Trank (Wasser+Netherwarzenkraut)","Zucker"],
+   tip:"Zucker = 1x Zuckerrohr"},
+  {name:"Trank der Langsamkeit",emoji:"🐢",cat:"Trank",type:"brew",
+   source:"Braustand: Trank der Schnelligkeit/Stärke → Spinnenbein",
+   mats:["Trank der Schnelligkeit oder Stärke","Spinnenbein"],
+   tip:"Nützlich als Wurfgeschoss gegen Feinde"},
+  {name:"Trank der Feuerfestigkeit",emoji:"🔥",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Magmacreme",
+   mats:["Awkward-Trank","Magmacreme (von Magmawürfeln)"],
+   tip:"Sehr wichtig im Nether!"},
+  {name:"Trank der Unsichtbarkeit",emoji:"👻",cat:"Trank",type:"brew",
+   source:"Braustand: Trank der Nachtsicht → Fermentiertes Spinnenauge",
+   mats:["Trank der Nachtsicht","Fermentiertes Spinnenauge"],
+   tip:"Rüstung ablegen für volle Unsichtbarkeit"},
+  {name:"Trank der Nachtsicht",emoji:"👁️",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Goldene Karotte",
+   mats:["Awkward-Trank","Goldene Karotte (8x Goldnuggets + Karotte)"],
+   tip:"Siehst im Dunkeln wie am Tag"},
+  {name:"Trank der Wasseratmung",emoji:"🫧",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Kugelfisch",
+   mats:["Awkward-Trank","Kugelfisch (Angeln)"],
+   tip:"Tauchen ohne Luftprobleme"},
+  {name:"Trank der Sprungkraft",emoji:"🦘",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Hasenpfote",
+   mats:["Awkward-Trank","Hasenpfote (von Kaninchen)"],
+   tip:"Höher springen und weniger Fallschaden"},
+  {name:"Trank der Regeneration",emoji:"❤️",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Ghast-Träne",
+   mats:["Awkward-Trank","Ghast-Träne (von Ghasts im Nether)"],
+   tip:"Regeneriert Leben über Zeit"},
+  {name:"Trank des Schadens",emoji:"☠️",cat:"Trank",type:"brew",
+   source:"Braustand: Trank der Heilung → Fermentiertes Spinnenauge",
+   mats:["Trank der Heilung","Fermentiertes Spinnenauge"],
+   tip:"Als Wurfgeschoss sehr effektiv"},
+  {name:"Gifttrank",emoji:"🟢",cat:"Trank",type:"brew",
+   source:"Braustand: Awkward-Trank → Spinnenauge",
+   mats:["Awkward-Trank","Spinnenauge (von Spinnen)"],
+   tip:"Als Wurfgeschoss gegen Gegner werfen"},
+  {name:"Awkward-Trank",emoji:"🧪",cat:"Trank",type:"brew",
+   source:"Braustand: Wasserflasche → Netherwarzenkraut",
+   mats:["3x Wasserflasche","Netherwarzenkraut (in Nether-Festungen)"],
+   tip:"Basis für ALLE Tränke! Zuerst immer diesen brauen"},
+  {name:"Fermentiertes Spinnenauge",emoji:"🕷️",cat:"Trank",type:"craft",
+   grid:["","","","🍄","🕷️","🍬","","",""],
+   mats:["1x Brauner Pilz","1x Spinnenauge","1x Zucker"],
+   tip:"Für negative Tränke und Unsichtbarkeit"},
+  {name:"Glitzernde Melone",emoji:"🍈",cat:"Trank",type:"craft",
+   grid:["🥇","🥇","🥇","🥇","🍈","🥇","🥇","🥇","🥇"],
+   mats:["8x Goldnuggets","1x Melonenscheibe"],tip:"Für Heilungstrank"},
+  {name:"Goldene Karotte",emoji:"🥕",cat:"Trank",type:"craft",
+   grid:["🥇","🥇","🥇","🥇","🥕","🥇","🥇","🥇","🥇"],
+   mats:["8x Goldnuggets","1x Karotte"],tip:"Für Nachtsicht-Trank"},
+  {name:"Goldnugget",emoji:"🟡",cat:"Trank",type:"craft",
+   grid:["","","","","🥇","","","",""],
+   mats:["1x Goldbarren = 9x Goldnuggets"],tip:"Für glitzernde Melone und goldene Karotte"},
+
+  // ── ESSEN KOMPLETT ─────────────────────────────────────────────────────────
+  {name:"Rohes Rindfleisch",emoji:"🥩",cat:"Essen",type:"drop",
+   source:"Kühe töten",mats:["Kuh töten = 1-3x rohes Rindfleisch"],tip:"Im Ofen garen = Steak"},
+  {name:"Steak",emoji:"🥩",cat:"Essen",type:"smelt",
+   source:"Rohes Rindfleisch im Ofen",mats:["Rohes Rindfleisch","Ofen + Brennstoff"],
+   tip:"Beste Sättigung von normalem Fleisch"},
+  {name:"Rohes Schweinefleisch",emoji:"🥓",cat:"Essen",type:"drop",
+   source:"Schweine töten",mats:["Schwein töten = 1-3x rohes Schweinefleisch"]},
+  {name:"Gekochtes Schweinefleisch",emoji:"🥓",cat:"Essen",type:"smelt",
+   source:"Rohes Schweinefleisch im Ofen",mats:["Rohes Schweinefleisch","Ofen + Brennstoff"]},
+  {name:"Rohes Hühnchen",emoji:"🍗",cat:"Essen",type:"drop",
+   source:"Hühner töten",mats:["Huhn töten = 1-2x Hühnchen"],tip:"Roh essen kann Hunger geben!"},
+  {name:"Gebratenes Hühnchen",emoji:"🍗",cat:"Essen",type:"smelt",
+   source:"Rohes Hühnchen im Ofen",mats:["Rohes Hühnchen","Ofen + Brennstoff"]},
+  {name:"Rohes Kaninchen",emoji:"🐰",cat:"Essen",type:"drop",
+   source:"Kaninchen töten",mats:["Kaninchen töten = 0-1 rohes Kaninchen"]},
+  {name:"Gebratenes Kaninchen",emoji:"🐰",cat:"Essen",type:"smelt",
+   source:"Rohes Kaninchen im Ofen",mats:["Rohes Kaninchen","Ofen"]},
+  {name:"Kanincheneintopf",emoji:"🍲",cat:"Essen",type:"craft",
+   grid:["","🍗","","🥕","🥔","🍄","","🍲",""],
+   mats:["1x gebratenes Kaninchen","1x Karotte","1x Kartoffel","1x Pilz","1x Schüssel"],
+   tip:"Sehr gute Sättigung"},
+  {name:"Roher Fisch",emoji:"🐟",cat:"Essen",type:"drop",
+   source:"Angeln",mats:["Angel benutzen","Warten bis der Schwimmer untergeht","Rechtsklick/Tippen"],
+   tip:"Gibt auch Schätze beim Angeln!"},
+  {name:"Gebratener Fisch",emoji:"🐟",cat:"Essen",type:"smelt",
+   source:"Rohen Fisch im Ofen garen",mats:["Roher Fisch","Ofen + Brennstoff"]},
+  {name:"Melonenscheibe",emoji:"🍈",cat:"Essen",type:"drop",
+   source:"Melone abbauen",mats:["Gewachsene Melone abbauen = 3-7 Scheiben"],tip:"Für glitzernde Melone"},
+  {name:"Karotte",emoji:"🥕",cat:"Essen",type:"drop",
+   source:"Karottenfeld abernten oder Zombies",mats:["Karottenfeld abernten","Zombie töten (selten)"],
+   tip:"Direkt essen oder als Schweinefutter"},
+  {name:"Kartoffel",emoji:"🥔",cat:"Essen",type:"drop",
+   source:"Kartoffelfeld abernten oder Zombies",mats:["Kartoffelfeld abernten","Zombie töten (selten)"]},
+  {name:"Gebackene Kartoffel",emoji:"🥔",cat:"Essen",type:"smelt",
+   source:"Kartoffel im Ofen",mats:["Kartoffel","Ofen + Brennstoff"],tip:"Gute Sättigung"},
+  {name:"Giftige Kartoffel",emoji:"☠️",cat:"Essen",type:"drop",
+   source:"Zufällig beim Kartoffelfarmen",mats:["Beim Abernten von Kartoffeln (selten)"],
+   tip:"Nicht essen! 60% Chance auf Vergiftung"},
+  {name:"Schüssel",emoji:"🍲",cat:"Essen",type:"craft",
+   grid:["","","","🟫","","🟫","","🟫",""],
+   mats:["3x Holzbretter (V-Form)"],tip:"Für Pilzsuppe und Kanincheneintopf"},
+  {name:"Pilzsuppe",emoji:"🍄",cat:"Essen",type:"craft",
+   grid:["","","","🍄","🍄","","","🍲",""],
+   mats:["1x roter Pilz","1x brauner Pilz","1x Schüssel"],tip:"Pilze in Höhlen und Sümpfen finden"},
+  {name:"Kürbiskuchen",emoji:"🥧",cat:"Essen",type:"craft",
+   grid:["","","","🎃","🍬","🥚","","",""],
+   mats:["1x Kürbis","1x Zucker","1x Ei"]},
+
+  // ── DEKORATION ────────────────────────────────────────────────────────────
+  {name:"Blumentopf",emoji:"🪴",cat:"Deko",type:"craft",
+   grid:["","","","🪨","","🪨","","🪨",""],
+   mats:["3x Ziegelstein (V-Form)"],tip:"Blumen und Pflanzen drin platzieren"},
+  {name:"Ziegelstein",emoji:"🧱",cat:"Deko",type:"smelt",
+   source:"Lehm im Ofen brennen",mats:["Lehm (im Wasser finden)","Ofen + Brennstoff"],
+   tip:"Lehm ist hellgrau im Wasser"},
+  {name:"Ziegelsteinblock",emoji:"🧱",cat:"Deko",type:"craft",
+   grid2:["🧱","🧱","🧱","🧱"],
+   mats:["4x Ziegelstein"],tip:"Schönes Baumaterial"},
+  {name:"Steinziegel",emoji:"🪨",cat:"Deko",type:"craft",
+   grid2:["🪨","🪨","🪨","🪨"],
+   mats:["4x Stein (mit Silk Touch abgebaut oder Stein im Ofen)"]},
+  {name:"Glowstone",emoji:"🌟",cat:"Deko",type:"drop",
+   source:"Glowstone im Nether abbauen",
+   mats:["Glowstone-Block im Nether abbauen = 2-4 Glowstone-Staub","4x Staub = 1x Block"],
+   tip:"Hellstes Licht im Spiel!"},
+  {name:"Glowstone-Block",emoji:"🌟",cat:"Deko",type:"craft",
+   grid2:["✨","✨","✨","✨"],
+   mats:["4x Glowstone-Staub"]},
+  {name:"Leuchtstein",emoji:"💡",cat:"Deko",type:"craft",
+   grid:["","🔴","","🔴","🌟","🔴","","🔴",""],
+   mats:["4x Redstone-Staub","1x Glowstone"],tip:"Leuchtet wenn Redstone-Signal aktiv"},
+  {name:"Jukebox",emoji:"🎵",cat:"Deko",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","💎","🟫","🟫","🟫","🟫"],
+   mats:["8x Holzbretter","1x Diamant"],tip:"Musik-Discs abspielen"},
+  {name:"Notenblock",emoji:"🎶",cat:"Deko",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","🔴","🟫","🟫","🟫","🟫"],
+   mats:["8x Holzbretter","1x Redstone"],tip:"Macht Töne wenn aktiviert"},
+  {name:"Teppich",emoji:"🟥",cat:"Deko",type:"craft",
+   grid:["","","","🐑","🐑","","","",""],
+   mats:["2x Wolle (nebeneinander) = 3 Teppiche"],tip:"Verschiedene Farben möglich"},
+  {name:"Banner",emoji:"🚩",cat:"Deko",type:"craft",
+   grid:["🐑","🐑","🐑","🐑","🐑","🐑","","🟫",""],
+   mats:["6x Wolle","1x Stock"],tip:"Mit Mustern verzieren"},
+  {name:"Farbstoff",emoji:"🎨",cat:"Deko",type:"drop",
+   source:"Blumen abbauen oder Tinte von Tintenfischen",
+   mats:["Blumen abbauen = Farbstoff","Tintenfisch töten = schwarzer Farbstoff","Kakaobohnen = braun"],
+   tip:"Zum Einfärben von Wolle, Leder, Glas, Teppich"},
+  {name:"Gefärbtes Glas",emoji:"🔵",cat:"Deko",type:"craft",
+   grid:["🔲","🔲","🔲","🔲","🎨","🔲","🔲","🔲","🔲"],
+   mats:["8x Glas","1x Farbstoff (Mitte)"],tip:"8 gefärbte Glasblöcke auf einmal"},
+  {name:"Ton",emoji:"🟤",cat:"Deko",type:"smelt",
+   source:"Lehm-Block im Ofen",mats:["Lehm-Block","Ofen + Brennstoff"],tip:"Für bunte Keramik"},
+  {name:"Laterne",emoji:"🏮",cat:"Deko",type:"craft",
+   grid:["🔩","🔩","🔩","🔩","🔦","🔩","🔩","🔩","🔩"],
+   mats:["8x Eisengitter","1x Fackel (Mitte)"],tip:"Hängt auch an Decken"},
+
+  // ── VERZAUBERUNG & BÜCHER ─────────────────────────────────────────────────
+  {name:"Verzauberungstisch",emoji:"✨",cat:"Verzauberung",type:"craft",
+   grid:["","📖","","💎","","💎","🪨","🪨","🪨"],
+   mats:["1x Buch","2x Diamant","4x Obsidian"],
+   tip:"15 Bücherregale im Abstand von 1 Block drum herum = Level 30 Verzauberungen"},
+  {name:"Amboss",emoji:"⚒️",cat:"Verzauberung",type:"craft",
+   grid:["🔩","🔩","🔩","","🔩","","🔩","🔩","🔩"],
+   mats:["3x Eisenblock","4x Eisenbarren"],
+   tip:"Items reparieren, kombinieren und umbenennen"},
+  {name:"Bücherregal",emoji:"📚",cat:"Verzauberung",type:"craft",
+   grid:["🟫","🟫","🟫","📖","📖","📖","🟫","🟫","🟫"],
+   mats:["6x Holzbretter","3x Buch"],
+   tip:"15 Stück um den Verzauberungstisch = maximale Verzauberungen"},
+  {name:"Buch und Feder",emoji:"📝",cat:"Verzauberung",type:"craft",
+   grid:["","","","📖","🪶","","🍬","",""],
+   mats:["1x Buch","1x Feder","1x Tintensack"],
+   tip:"Zum Schreiben – Tintensack von Tintenfischen"},
+  {name:"Verzauberungsbuch",emoji:"📗",cat:"Verzauberung",type:"drop",
+   source:"Angeln, Truhen, Händler oder Verzauberungstisch",
+   mats:["Beim Angeln (selten)","In Dungeon-Truhen","Vom Dorfbewohner kaufen"],
+   tip:"Mit Amboss auf Items anwenden"},
+
+  // ── TRANSPORT & REDSTONE ERWEITERT ────────────────────────────────────────
+  {name:"Truhen-Lore",emoji:"📦",cat:"Redstone",type:"craft",
+   grid:["","","","📦","🚃","","","",""],
+   mats:["1x Truhe","1x Lore"],tip:"Transportiert Items automatisch"},
+  {name:"Angetriebene Lore",emoji:"⚡",cat:"Redstone",type:"craft",
+   grid:["","","","🔥","🚃","","","",""],
+   mats:["1x Ofen","1x Lore"],tip:"Schiebt andere Loren an"},
+  {name:"TNT-Lore",emoji:"💣",cat:"Redstone",type:"craft",
+   grid:["","","","💣","🚃","","","",""],
+   mats:["1x TNT","1x Lore"],tip:"Explodiert beim Aufprall"},
+  {name:"Trichter-Lore",emoji:"⬇️",cat:"Redstone",type:"craft",
+   grid:["","","","⬇️","🚃","","","",""],
+   mats:["1x Trichter","1x Lore"],tip:"Saugt Items von Blöcken auf"},
+  {name:"Redstone-Staub",emoji:"🔴",cat:"Redstone",type:"drop",
+   source:"Redstone-Erz abbauen",
+   mats:["Eisenspitzhacke oder besser","Tief graben Layer 1-16","Rote Punkte im Stein"],
+   tip:"Verbindet Redstone-Komponenten"},
+  {name:"Daylight-Sensor",emoji:"☀️",cat:"Redstone",type:"craft",
+   grid:["🔲","🔲","🔲","🌿","🌿","🌿","🟫","🟫","🟫"],
+   mats:["3x Glas","3x Quarz (Nether)","3x Holzplatte"],tip:"Gibt Signal bei Tageslicht"},
+  {name:"Trichter",emoji:"⬇️",cat:"Redstone",type:"craft",
+   grid:["🔩","","🔩","🔩","📦","🔩","","🔩",""],
+   mats:["5x Eisenbarren","1x Truhe"],tip:"Saugt Items automatisch ein und weiterleiten"},
+  {name:"Beobachter",emoji:"👁️",cat:"Redstone",type:"craft",
+   grid:["🪨","🪨","🪨","🔴","🔴","🌿","🪨","🔴","🪨"],
+   mats:["6x Kopfsteinpflaster","2x Redstone","1x Quarz"],tip:"Erkennt Blockänderungen"},
+
+  // ── ENDE / END ────────────────────────────────────────────────────────────
+  {name:"Auge des Endes",emoji:"👁️",cat:"Ende",type:"craft",
+   grid:["","","","","💚","🔥","","",""],
+   mats:["1x Enderperle","1x Blaze-Pulver"],tip:"Zum Aktivieren des End-Portals in Festungen"},
+  {name:"End-Stein",emoji:"⬜",cat:"Ende",type:"drop",
+   source:"Im End abbauen",mats:["End-Dimension betreten","Enddrachen besiegen","Blöcke abbauen"],
+   tip:"Sehr explosionsresistent"},
+  {name:"End-Stein-Ziegel",emoji:"⬜",cat:"Ende",type:"craft",
+   grid2:["⬜","⬜","⬜","⬜"],
+   mats:["4x End-Stein"],tip:"Schönes helles Baumaterial"},
+  {name:"Chorus-Frucht",emoji:"🟣",cat:"Ende",type:"drop",
+   source:"Chorus-Blumen im End abbauen",
+   mats:["Chorus-Pflanze abbauen","Im äußeren End"],tip:"Essen = zufälliges Teleportieren!"},
+  {name:"Geschossene Chorus-Frucht",emoji:"🟣",cat:"Ende",type:"smelt",
+   source:"Chorus-Frucht im Ofen",mats:["Chorus-Frucht","Ofen + Brennstoff"],
+   tip:"Für Purpur-Blöcke benötigt"},
+  {name:"Purpur-Block",emoji:"🟣",cat:"Ende",type:"craft",
+   grid2:["🟣","🟣","🟣","🟣"],
+   mats:["4x geschossene Chorus-Frucht"],tip:"Lila Baumaterial aus dem End"},
+  {name:"Drachenatem",emoji:"🐉",cat:"Ende",type:"drop",
+   source:"Enddrachen-Atemattacke mit Glasflasche aufnehmen",
+   mats:["Glasflasche","Drachenatem auffangen wenn er spuckt"],
+   tip:"Für anhaltende Tränke (Nachwirkungs-Tränke)"},
+
+  // ── SONSTIGES ─────────────────────────────────────────────────────────────
+  {name:"Boot",emoji:"🚤",cat:"Sonstiges",type:"craft",
+   grid:["","","","🪵","","🪵","🪵","🪵","🪵"],
+   mats:["5x Holzbretter (U-Form)"],tip:"Schneller auf Wasser als Schwimmen"},
+  {name:"Lore",emoji:"🚃",cat:"Sonstiges",type:"craft",
+   grid:["","","","🔩","","🔩","🔩","🔩","🔩"],
+   mats:["5x Eisenbarren"],tip:"Auf Schienen fahren"},
+  {name:"Rüstungsständer",emoji:"🪆",cat:"Sonstiges",type:"craft",
+   grid:["🟫","🟫","🟫","","🟫","","🟫","🟫","🟫"],
+   mats:["5x Stock","1x Steinplatte (Mitte unten)"],tip:"Rüstungen dekorativ aufhängen"},
+  {name:"Bilderrahmen",emoji:"🖼️",cat:"Sonstiges",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","👜","🟫","🟫","🟫","🟫"],
+   mats:["8x Stock","1x Leder"],tip:"Items zur Dekoration aufhängen"},
+  {name:"Gemälde",emoji:"🎨",cat:"Sonstiges",type:"craft",
+   grid:["🟫","🟫","🟫","🟫","🐑","🟫","🟫","🟫","🟫"],
+   mats:["8x Stock","1x Wolle"],tip:"Zufälliges Bild"},
+  {name:"Namensschildchen",emoji:"🏷️",cat:"Sonstiges",type:"drop",
+   source:"In Truhen (Dungeons, Minen) oder Angelei finden",
+   mats:["In Dungeon-Truhen","Beim Angeln (sehr selten)","Vom Händler kaufen"],
+   tip:"Mit Amboss beschriften, dann auf Mobs anwenden"},
+  {name:"Sattel",emoji:"🐎",cat:"Sonstiges",type:"drop",
+   source:"Aus Truhen finden (kein Crafting!)",
+   mats:["Dungeon-Truhen","Nether-Festungs-Truhen","Dorfschmiede-Truhen"],
+   tip:"Kann NICHT gecraftet werden!"},
+  {name:"Elytren",emoji:"🦅",cat:"Sonstiges",type:"drop",
+   source:"In End-Städten in Endwelt finden",
+   mats:["Enddrachen besiegen","End-Stadt finden","Im Schiff der End-Stadt"],
+   tip:"Mit Feuerwerksraketen fliegen!"},
+];
+
+const CATS = ["Alle",...[...new Set(ITEMS.map(i=>i.cat))]];
+let activeCat = "Alle";
+
+const QUICK = ["Schwert","Truhe","Eimer","Trank","Diamant","Brot","Boot","Wolle","Bogen","Ofen","Bett","TNT","Elytren","Sattel","Verzauberung","Fackel","Ziegelstein","Karotte"];
+
+function init(){
+  // filters
+  const fDiv = document.getElementById('filters');
+  CATS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className='filter-btn'+(c==='Alle'?' active':'');
+    b.textContent=c;
+    b.onclick=()=>{activeCat=c;document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');doSearch();};
+    fDiv.appendChild(b);
+  });
+  // tags
+  const tDiv = document.getElementById('tags');
+  QUICK.forEach(q=>{
+    const t=document.createElement('div');
+    t.className='tag';t.textContent=q;
+    t.onclick=()=>{document.getElementById('q').value=q;doSearch();};
+    tDiv.appendChild(t);
+  });
+  showWelcome();
+}
+
+function showWelcome(){
+  document.getElementById('count').textContent='';
+  document.getElementById('results').innerHTML=`
+    <div class="welcome">
+      <p style="font-family:'VT323',monospace;font-size:20px;color:var(--text2);">
+        ${ITEMS.length} Items in der Datenbank · Suche oder tippe einen Tag an!
+      </p>
+    </div>`;
+}
+
+function doSearch(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  if(!q&&activeCat==='Alle'){showWelcome();return;}
+  let found=ITEMS.filter(i=>{
+    const catOk=activeCat==='Alle'||i.cat===activeCat;
+    if(!q)return catOk;
+    return catOk&&(
+      i.name.toLowerCase().includes(q)||
+      (i.mats&&i.mats.some(m=>m.toLowerCase().includes(q)))||
+      (i.source&&i.source.toLowerCase().includes(q))||
+      (i.desc&&i.desc.toLowerCase().includes(q))||
+      i.cat.toLowerCase().includes(q)
+    );
+  });
+  const cnt=document.getElementById('count');
+  cnt.textContent=found.length?`${found.length} Ergebnis${found.length===1?'':'se'} gefunden`:'';
+  if(!found.length){
+    document.getElementById('results').innerHTML=`<div class="empty"><div class="big">?</div><p>Nichts gefunden für "${q}"<br>Versuch ein anderes Wort!</p></div>`;
+    return;
+  }
+  document.getElementById('results').innerHTML=found.map(renderCard).join('');
+}
+
+function cellTip(e){
+  const m={"🪵":"Holz/Bretter","🟫":"Stock","🪨":"Stein/Kopfstein","🔩":"Eisenbarren","💎":"Diamant","🥇":"Goldbarren","🐑":"Wolle","🌾":"Weizen","🧵":"Faden","🪶":"Feder","👜":"Leder","🔴":"Redstone","🥚":"Ei","🍬":"Zucker","🥛":"Milch","🍫":"Kakaobohne","🎃":"Kürbis","🍎":"Apfel","📖":"Buch","📄":"Papier","📦":"Truhe","🏹":"Bogen","🌿":"Zuckerrohr","🔲":"Glas","🟢":"Schleimball/Enderperle","💙":"Seelensand","🌟":"Glowstone","💥":"Schießpulver","🔥":"Nether/Blaze","🧱":"Ziegelstein","🧪":"Trank","🍄":"Pilz","🕷️":"Spinnenauge","🥕":"Karotte","🥔":"Kartoffel","🍈":"Melone","🟣":"Purpur/Chorus","⬜":"End-Stein","💚":"Enderperle","✨":"Glowstone-Staub","🪣":"Eimer","🧴":"Glasflasche","🚃":"Lore","➡️":"Piston","🟡":"Gold","⬛":"Kohle/Obsidian","🎨":"Farbstoff","🏮":"Laterne","📝":"Buch+Feder","📗":"Verzauberungsbuch","☀️":"Quarz"};
+  return m[e]||e||'leer';
+}
+
+function renderGrid3(grid,res){
+  const cells=grid.map(c=>`<div class="craft-cell">${c}<span class="cell-tip">${cellTip(c)}</span></div>`).join('');
+  return `<div class="craft-section">
+    <div class="craft-grid">${cells}</div>
+    <div class="arrow">→</div>
+    <div style="text-align:center"><div class="result-cell">${res}</div></div>
+  </div>`;
+}
+function renderGrid2(grid,res){
+  const cells=grid.map(c=>`<div class="craft-cell">${c}<span class="cell-tip">${cellTip(c)}</span></div>`).join('');
+  return `<div class="craft-section">
+    <div class="craft-grid-2">${cells}</div>
+    <div class="arrow">→</div>
+    <div style="text-align:center"><div class="result-cell">${res}</div></div>
+  </div>`;
+}
+
+function badgeClass(t){return{craft:'badge-craft',drop:'badge-drop',smelt:'badge-smelt',brew:'badge-brew'}[t]||'badge-craft';}
+function badgeLabel(t){return{craft:'⚒ Craften',drop:'🎁 Droppen',smelt:'🔥 Schmelzen',brew:'🧪 Brauen'}[t]||t;}
+
+function renderCard(item){
+  let body='';
+  if(item.type==='craft'&&item.grid&&item.grid.length===9) body=renderGrid3(item.grid,item.emoji);
+  else if(item.type==='craft'&&item.grid2) body=renderGrid2(item.grid2,item.emoji);
+  else if(item.custom&&item.desc) body=`<div style="font-size:13px;color:var(--text2);margin:8px 0;padding:8px;background:var(--craft);border-radius:6px;">${item.desc}</div>`;
+  if(item.source) body+=`<div class="source">Quelle: <strong>${item.source}</strong></div>`;
+  const mats=item.mats?`<ul class="mat-list">${item.mats.map(m=>`<li><strong>${m}</strong></li>`).join('')}</ul>`:'';
+  const tip=item.tip?`<div class="tip">${item.tip}</div>`:'';
+  return `<div class="result-card">
+    <div class="card-header">
+      <span style="font-size:22px">${item.emoji}</span>
+      <span class="card-title">${item.name}</span>
+      <span class="badge ${badgeClass(item.type)}">${badgeLabel(item.type)}</span>
+      <span style="font-size:11px;color:var(--text2);margin-left:4px;">${item.cat}</span>
+    </div>
+    ${body}${mats}${tip}
+  </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
